@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashzy Home Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e1a;--s1:#13162a;--s2:#1b1f35;--s3:#222640;
+  --ac:#f5a623;--ac2:#e8446a;--gr:#22c55e;--rd:#ef4444;--bl:#3b82f6;--pu:#a855f7;--cy:#06b6d4;
+  --tx:#eef0fa;--mt:#6b7090;--br:#252a45;--ra:13px;--sh:0 4px 24px rgba(0,0,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Baloo 2',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--br);border-radius:3px;}
+input,select,textarea{font-family:'Baloo 2',sans-serif;}
+
+/* ── SCREENS — FIXED SWITCHING ── */
+#authPg{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 20% 30%,#1a2240,transparent 50%),
+             radial-gradient(ellipse at 80% 70%,#2a1535,transparent 50%),var(--bg);
+  transition:opacity .3s,visibility .3s;
+  opacity:1;visibility:visible;
+}
+#authPg.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+
+#appPg{
+  display:flex;flex-direction:column;min-height:100vh;
+  opacity:0;visibility:hidden;
+  transition:opacity .3s;
+}
+#appPg.visible{opacity:1;visibility:visible;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  padding:11px 24px;border-radius:11px;font-size:14px;font-weight:700;
+  box-shadow:0 10px 36px rgba(0,0,0,.5);z-index:9999;
+  opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;
+  background:var(--s2);border:1px solid var(--br);}
+#toast.on{opacity:1;}
+#toast.ok{color:var(--gr);border-color:rgba(34,197,94,.3);}
+#toast.er{color:var(--rd);border-color:rgba(239,68,68,.3);}
+
+/* ── SPINNER OVERLAY ── */
+#loadOverlay{position:fixed;inset:0;background:rgba(12,14,26,.88);z-index:8000;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#loadOverlay.on{display:flex;}
+#loadOverlay p{color:var(--mt);font-size:14px;}
+.spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.15);
+  border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── AUTH ── */
+.auth-wrap{width:430px;max-width:95vw;}
+.auth-header{text-align:center;margin-bottom:26px;}
+.auth-header .logo{font-size:50px;display:block;margin-bottom:10px;
+  filter:drop-shadow(0 0 22px rgba(245,166,35,.5));animation:bob 3s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.auth-header h1{font-size:27px;font-weight:900;color:var(--ac);}
+.auth-header p{font-size:13px;color:var(--mt);margin-top:4px;}
+
+.auth-tabs{display:flex;background:var(--s2);border-radius:11px;padding:4px;margin-bottom:22px;}
+.auth-tab{flex:1;padding:9px;border:none;border-radius:8px;background:transparent;
+  color:var(--mt);font-family:'Baloo 2',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+.auth-tab.act{background:var(--ac);color:#000;}
+
+.auth-card{background:var(--s1);border:1px solid var(--br);border-radius:18px;padding:26px 28px;box-shadow:var(--sh);}
+
+.hide{display:none!important;}
+.msg{border-radius:8px;padding:9px 13px;font-size:13px;margin-bottom:12px;display:none;}
+.msg.on{display:block;}
+.msg.er{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--rd);}
+.msg.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:var(--gr);}
+
+.fg{margin-bottom:13px;}
+.fg label{display:block;font-size:11px;font-weight:800;color:var(--mt);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.fg input,.fg select{width:100%;padding:11px 14px;background:var(--bg);border:1.5px solid var(--br);
+  border-radius:9px;color:var(--tx);font-size:14px;outline:none;transition:border-color .2s;}
+.fg input:focus,.fg select:focus{border-color:var(--ac);}
+.fg .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fg select option{background:var(--s1);}
+.fg .hint{font-size:11px;color:var(--mt);margin-top:4px;}
+
+.btnMain{width:100%;padding:13px;background:linear-gradient(135deg,var(--ac),#e8921a);
+  border:none;border-radius:10px;color:#000;font-size:15px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 6px 20px rgba(245,166,35,.3);transition:all .2s;}
+.btnMain:hover{transform:translateY(-2px);}
+.btnMain:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.forgot-link{text-align:center;margin-top:12px;}
+.forgot-link button{background:none;border:none;color:var(--mt);font-size:13px;
+  font-family:'Baloo 2',sans-serif;cursor:pointer;transition:color .2s;}
+.forgot-link button:hover{color:var(--ac);}
+
+/* ── APP LAYOUT ── */
+.topbar{height:56px;background:var(--s1);border-bottom:1px solid var(--br);
+  padding:0 20px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;flex:none;}
+.brand{display:flex;align-items:center;gap:9px;}
+.brand .bl{font-size:24px;}
+.brand h1{font-size:18px;font-weight:900;background:linear-gradient(135deg,var(--ac),var(--ac2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tright{display:flex;align-items:center;gap:10px;}
+.ubadge{display:flex;align-items:center;gap:7px;background:var(--s2);
+  padding:6px 14px;border-radius:20px;font-size:13px;border:1px solid var(--br);}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--gr);
+  box-shadow:0 0 6px var(--gr);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.logout-btn{background:none;border:1px solid var(--br);border-radius:7px;
+  padding:6px 13px;color:var(--mt);font-family:'Baloo 2',sans-serif;
+  font-size:12px;cursor:pointer;transition:all .2s;font-weight:700;}
+.logout-btn:hover{border-color:var(--ac2);color:var(--ac2);}
+
+.hbar{background:var(--s1);border-bottom:1px solid var(--br);padding:0 16px;
+  display:flex;align-items:center;min-height:44px;overflow-x:auto;scrollbar-width:none;gap:3px;flex:none;}
+.hbar::-webkit-scrollbar{display:none;}
+.htab{flex:none;padding:8px 16px;border:none;border-bottom:3px solid transparent;
+  background:transparent;color:var(--mt);font-family:'Baloo 2',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.htab:hover{color:var(--tx);}
+.htab.act{color:var(--ac);border-bottom-color:var(--ac);}
+.hadd{flex:none;padding:6px 12px;border:1px dashed var(--br);border-radius:7px;
+  background:transparent;color:var(--mt);font-size:12px;cursor:pointer;
+  margin-left:6px;transition:all .2s;font-family:'Baloo 2',sans-serif;font-weight:700;}
+.hadd:hover{border-color:var(--ac);color:var(--ac);}
+
+.snav{display:flex;gap:3px;padding:11px 16px 0;border-bottom:1px solid var(--br);
+  overflow-x:auto;scrollbar-width:none;background:var(--bg);flex:none;}
+.snav::-webkit-scrollbar{display:none;}
+.stab{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 16px;border:none;border-radius:9px 9px 0 0;background:var(--s1);
+  color:var(--mt);font-family:'Baloo 2',sans-serif;font-size:11px;font-weight:800;
+  cursor:pointer;transition:all .2s;border-bottom:3px solid transparent;white-space:nowrap;}
+.stab .si{font-size:18px;}
+.stab:hover{color:var(--tx);background:var(--s2);}
+.stab.act{color:var(--ac);background:var(--s2);border-bottom-color:var(--ac);}
+
+.content{padding:18px;flex:1;overflow-y:auto;}
+.sec{display:none;}
+.sec.on{display:block;}
+.st{font-size:17px;font-weight:900;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.sm{font-size:11px;color:var(--mt);font-weight:400;}
+
+/* ── STAT CARDS ── */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px;}
+.sc{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);
+  padding:15px 16px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.sc:hover{transform:translateY(-3px);box-shadow:var(--sh);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc.cg::before{background:var(--gr);}
+.sc.cr::before{background:var(--rd);}
+.sc.cb::before{background:var(--bl);}
+.sc.co::before{background:var(--ac);}
+.sc.cp::before{background:var(--pu);}
+.slb{font-size:10px;color:var(--mt);font-weight:800;text-transform:uppercase;letter-spacing:.5px;}
+.svl{font-size:22px;font-weight:900;margin:4px 0 3px;}
+.sbg{font-size:10px;padding:2px 8px;border-radius:14px;display:inline-block;font-weight:700;}
+.bgg{background:rgba(34,197,94,.15);color:var(--gr);}
+.bgr{background:rgba(239,68,68,.15);color:var(--rd);}
+.bgb{background:rgba(59,130,246,.15);color:var(--bl);}
+.bgo{background:rgba(245,166,35,.15);color:var(--ac);}
+.bgp{background:rgba(168,85,247,.15);color:var(--pu);}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);overflow:hidden;margin-bottom:16px;}
+.card-h{padding:13px 16px;border-bottom:1px solid var(--br);font-weight:800;
+  display:flex;justify-content:space-between;align-items:center;font-size:14px;}
+.card-h span{color:var(--mt);font-size:11px;font-weight:400;}
+
+/* ── TABLE ── */
+.tw{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);overflow:auto;margin-bottom:14px;}
+table{width:100%;border-collapse:collapse;min-width:520px;}
+thead tr{background:var(--s2);}
+th{padding:9px 13px;text-align:left;font-size:10px;font-weight:800;color:var(--mt);
+  text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap;}
+th:hover{color:var(--ac);}
+td{padding:9px 13px;font-size:13px;border-top:1px solid var(--br);}
+tbody tr:hover td{background:rgba(255,255,255,.015);}
+.tfoot{padding:10px 15px;background:var(--s2);border-top:1px solid var(--br);
+  display:flex;justify-content:space-between;font-size:13px;font-weight:800;}
+.bdg{padding:2px 8px;border-radius:14px;font-size:11px;font-weight:700;}
+.bm{background:rgba(59,130,246,.15);color:var(--bl);}
+.bp{background:rgba(168,85,247,.12);color:var(--pu);}
+.bg2{background:rgba(34,197,94,.12);color:var(--gr);}
+
+/* ── BUTTONS ── */
+.abar{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-family:'Baloo 2',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:6px;}
+.btn:hover{transform:translateY(-2px);}
+.btn.green{background:linear-gradient(135deg,#15803d,var(--gr));color:#fff;}
+.btn.blue{background:linear-gradient(135deg,#1d4ed8,var(--bl));color:#fff;}
+.btn.orange{background:linear-gradient(135deg,#c2410c,var(--ac));color:#000;}
+.btn.ghost{background:var(--s2);border:1px solid var(--br);color:var(--tx);}
+.btn.ghost:hover{border-color:var(--ac);}
+.btn.sm{padding:5px 11px;font-size:12px;}
+
+/* ── MODAL ── */
+.mover{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:3000;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.mover.on{display:flex;}
+.mbox{background:var(--s1);border:1px solid var(--br);border-radius:18px;
+  padding:28px;width:400px;max-width:95vw;max-height:92vh;overflow-y:auto;
+  animation:mIn .22s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+.mbox h2{font-size:18px;font-weight:900;color:var(--ac);margin-bottom:16px;}
+.mbtns{display:flex;gap:9px;margin-top:18px;}
+.btnS{flex:1;padding:10px;background:var(--s2);border:1px solid var(--br);border-radius:8px;
+  color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;cursor:pointer;font-weight:700;transition:all .2s;}
+.btnS:hover{border-color:var(--ac);}
+.btnG{flex:1;padding:10px;background:linear-gradient(135deg,#15803d,var(--gr));
+  border:none;border-radius:8px;color:#fff;font-family:'Baloo 2',sans-serif;font-size:13px;cursor:pointer;font-weight:700;}
+.btnO{flex:1;padding:10px;background:linear-gradient(135deg,var(--ac),#e8921a);
+  border:none;border-radius:8px;color:#000;font-family:'Baloo 2',sans-serif;font-size:13px;cursor:pointer;font-weight:800;}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:1fr 290px;gap:16px;}
+@media(max-width:860px){.dash-grid{grid-template-columns:1fr;}}
+.ri-item{padding:11px 16px;border-bottom:1px solid var(--br);display:flex;align-items:center;gap:10px;transition:background .15s;}
+.ri-item:last-child{border-bottom:none;}
+.ri-item:hover{background:var(--s2);}
+.rid{width:8px;height:8px;border-radius:50%;flex:none;}
+.rii{flex:1;min-width:0;}
+.rin{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ris{font-size:11px;color:var(--mt);margin-top:1px;}
+.ria{font-weight:900;font-size:14px;color:var(--ac);white-space:nowrap;}
+.mbar{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.mbl{font-size:10px;color:var(--mt);width:24px;text-align:right;flex:none;}
+.mbb{flex:1;background:var(--bg);border-radius:3px;height:8px;overflow:hidden;}
+.mbf{height:100%;border-radius:3px;transition:width .6s;}
+.mbv{font-size:10px;font-weight:800;width:44px;text-align:right;flex:none;}
+.alert-row{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;border-radius:9px;background:rgba(239,68,68,.08);
+  border:1px solid rgba(239,68,68,.2);margin-bottom:7px;}
+
+/* ── CHART ── */
+.cctrl{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.cctrl select{padding:8px 12px;background:var(--s1);border:1px solid var(--br);
+  border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none;}
+.ccrd{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);padding:18px;margin-bottom:14px;}
+.bwrap{overflow-x:auto;}
+.bchart{display:flex;align-items:flex-end;gap:6px;height:240px;min-width:640px;padding:0 4px;position:relative;}
+.glines{position:absolute;left:0;right:0;top:0;bottom:26px;
+  background:repeating-linear-gradient(to top,transparent,transparent calc(25%-1px),rgba(255,255,255,.04) calc(25%-1px),rgba(255,255,255,.04) 25%);pointer-events:none;}
+.bg2{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;z-index:1;min-width:32px;}
+.bpct{font-size:8px;font-weight:800;min-height:12px;text-align:center;}
+.bcols{display:flex;gap:2px;align-items:flex-end;width:100%;}
+.bar{flex:1;border-radius:3px 3px 0 0;min-height:3px;transition:height .55s cubic-bezier(.34,1.56,.64,1);cursor:pointer;position:relative;}
+.bar:hover{filter:brightness(1.3);}
+.bar::after{content:attr(data-t);position:absolute;bottom:105%;left:50%;transform:translateX(-50%);
+  background:#111;color:#fff;padding:3px 7px;border-radius:5px;font-size:10px;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .15s;z-index:10;font-family:'Baloo 2',sans-serif;}
+.bar:hover::after{opacity:1;}
+.sbar{background:linear-gradient(to top,#15803d,var(--gr));}
+.ebar{background:linear-gradient(to top,#991b1b,var(--rd));}
+.ibar{background:linear-gradient(to top,#1d4ed8,var(--bl));}
+.blbl{font-size:9px;color:var(--mt);font-weight:700;text-align:center;margin-top:2px;}
+.leg{display:flex;gap:14px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+.li2{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;}
+.ld{width:11px;height:11px;border-radius:3px;}
+
+/* ── PRODUCTS ── */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px;margin-bottom:14px;}
+.pcard{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);padding:15px;transition:all .2s;}
+.pcard:hover{border-color:var(--ac);transform:translateY(-2px);}
+.pcard.low{border-color:rgba(239,68,68,.4);}
+.pc-name{font-size:14px;font-weight:800;margin-bottom:3px;}
+.pc-cat{font-size:11px;color:var(--mt);}
+.pc-stock{font-size:22px;font-weight:900;color:var(--ac);margin:8px 0 2px;}
+.pc-meta{font-size:11px;color:var(--mt);display:flex;justify-content:space-between;}
+.pc-actions{display:flex;gap:6px;margin-top:10px;}
+.pc-btn{flex:1;padding:5px;border-radius:6px;border:1px solid var(--br);background:transparent;
+  color:var(--mt);font-family:'Baloo 2',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;text-align:center;}
+.pc-btn:hover{border-color:var(--ac);color:var(--ac);}
+.pc-btn.add{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);color:var(--gr);}
+
+/* ── LIST ── */
+.clayout{display:grid;grid-template-columns:1fr 330px;gap:16px;}
+@media(max-width:820px){.clayout{grid-template-columns:1fr;}}
+.lpanel{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);padding:16px;margin-bottom:14px;}
+.lpanel h3{font-size:13px;font-weight:800;color:var(--ac);margin-bottom:12px;}
+.irow{display:grid;grid-template-columns:2fr .7fr .7fr auto;gap:6px;margin-bottom:8px;align-items:end;}
+.irow input{padding:8px 10px;background:var(--bg);border:1.5px solid var(--br);
+  border-radius:7px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none;width:100%;}
+.irow input:focus{border-color:var(--ac);}
+.badd{padding:8px 12px;background:var(--ac);border:none;border-radius:7px;color:#000;font-weight:900;font-size:16px;cursor:pointer;}
+.liwrap{max-height:260px;overflow-y:auto;margin-top:10px;}
+.lir{display:flex;align-items:center;gap:6px;padding:7px 8px;background:var(--bg);
+  border:1px solid var(--br);border-radius:7px;margin-bottom:5px;}
+.lin{flex:2;font-size:13px;font-weight:700;}
+.liq,.lip{flex:.7;font-size:11px;text-align:center;}
+.liq{color:var(--mt);}
+.lip{color:var(--ac);font-weight:700;}
+.lit{flex:.7;font-size:11px;color:var(--gr);font-weight:800;text-align:right;}
+.lid{background:none;border:none;color:var(--rd);font-size:14px;cursor:pointer;flex:none;opacity:.6;}
+.lid:hover{opacity:1;}
+.ltbar{background:var(--s2);border-radius:8px;padding:11px 14px;margin-top:10px;
+  display:flex;justify-content:space-between;align-items:center;border:1px solid var(--br);}
+.lta{font-size:20px;font-weight:900;color:var(--ac);}
+.order-panel{background:linear-gradient(135deg,#18102a,#201440);border:1px solid #5b21b6;border-radius:var(--ra);padding:18px;margin-bottom:14px;}
+.order-logo{font-size:21px;font-weight:900;color:#ff6b35;text-shadow:0 0 18px rgba(255,107,53,.5);margin-bottom:3px;}
+.order-sub{font-size:11px;color:#a78bfa;margin-bottom:14px;}
+.olist{max-height:160px;overflow-y:auto;margin-bottom:12px;}
+.oi{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px;}
+.oi:last-child{border-bottom:none;}
+.oin{color:#e9d5ff;}
+.oia{color:#ff6b35;font-weight:800;}
+.fzin{width:100%;padding:8px 11px;background:rgba(0,0,0,.3);border:1px solid #5b21b6;
+  border-radius:7px;color:#fff;font-family:'Baloo 2',sans-serif;font-size:12px;outline:none;margin-bottom:8px;}
+.fzin:focus{border-color:#ff6b35;}
+.fzobtn{width:100%;padding:12px;background:linear-gradient(135deg,#ff6b35,#c03a1a);
+  border:none;border-radius:9px;color:#fff;font-family:'Baloo 2',sans-serif;
+  font-size:14px;font-weight:900;cursor:pointer;transition:all .2s;
+  box-shadow:0 5px 18px rgba(255,107,53,.35);margin-bottom:10px;}
+.fzobtn:hover{transform:translateY(-2px);}
+.sp{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);padding:15px;margin-bottom:14px;}
+.sp h4{font-size:13px;font-weight:800;margin-bottom:10px;color:var(--ac);}
+.sbtn{width:100%;padding:10px 14px;border:none;border-radius:8px;
+  font-family:'Baloo 2',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;gap:9px;transition:all .2s;margin-bottom:7px;}
+.sbtn:last-child{margin-bottom:0;}
+.sbtn:hover{transform:translateX(4px);}
+.sw{background:#25d366;color:#fff;}
+.se{background:#4285f4;color:#fff;}
+
+/* ── INVOICE ── */
+.inv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:14px;}
+.inv-card{background:var(--s1);border:1px solid var(--br);border-radius:var(--ra);padding:16px;cursor:pointer;transition:all .2s;}
+.inv-card:hover{border-color:var(--ac);transform:translateY(-2px);}
+.inv-id{font-size:11px;color:var(--mt);font-weight:700;margin-bottom:5px;}
+.inv-month{font-size:16px;font-weight:900;}
+.inv-amt{font-size:20px;font-weight:900;color:var(--ac);margin-top:4px;}
+
+.income-grid{display:grid;grid-template-columns:1fr 290px;gap:16px;}
+@media(max-width:800px){.income-grid{grid-template-columns:1fr;}}
+
+.es{padding:32px;text-align:center;color:var(--mt);}
+.es .ei{font-size:38px;margin-bottom:8px;}
+.es p{font-size:13px;line-height:1.7;}
+
+@media(max-width:580px){
+  .topbar{padding:0 12px;}
+  .content{padding:12px;}
+  .brand h1{font-size:15px;}
+  .sgrid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div id="loadOverlay">
+  <div class="spinner"></div>
+  <p id="loadMsg">Loading...</p>
+</div>
+<div id="toast"></div>
+
+<!-- ══════════ AUTH PAGE ══════════ -->
+<div id="authPg">
+  <div class="auth-wrap">
+    <div class="auth-header">
+      <span class="logo">🏠</span>
+      <h1>Flashzy Home</h1>
+      <p>Ghar ka poora hisaab — ek jagah</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab act" onclick="showTab('login',this)">Login</button>
+      <button class="auth-tab" onclick="showTab('register',this)">Register Karein</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm" class="auth-card">
+      <div id="lErr" class="msg er"></div>
+      <div id="lOk"  class="msg ok"></div>
+      <div class="fg">
+        <label>Email</label>
+        <input type="email" id="lemail" placeholder="aapki@email.com" autocomplete="username">
+      </div>
+      <div class="fg">
+        <label>Password</label>
+        <input type="password" id="lpass" placeholder="••••••••" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btnMain" onclick="doLogin()">Login Karein →</button>
+      <div class="forgot-link">
+        <button onclick="openM('forgotM')">🔑 Password bhool gaye?</button>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" class="auth-card hide">
+      <div id="rErr" class="msg er"></div>
+      <div class="fg"><label>Poora Naam</label><input type="text" id="rname" placeholder="Aapka naam"></div>
+      <div class="fg"><label>Email</label><input type="email" id="remail" placeholder="email@example.com"></div>
+      <div class="fg"><label>Mobile (WhatsApp ke liye)</label><input type="tel" id="rphone" placeholder="9876543210"></div>
+      <div class="fg">
+        <div class="row2">
+          <div><label>Password</label><input type="password" id="rpass" placeholder="Min 6 chars"></div>
+          <div><label>Confirm</label><input type="password" id="rpass2" placeholder="Same password"></div>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Notifications</label>
+        <div style="display:flex;gap:14px;margin-top:5px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);cursor:pointer">
+            <input type="checkbox" id="rnotifyEmail" checked style="width:auto"> 📧 Email
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);cursor:pointer">
+            <input type="checkbox" id="rnotifyWA" checked style="width:auto"> 📱 WhatsApp
+          </label>
+        </div>
+        <div class="hint">Har khareed par notification aayega</div>
+      </div>
+      <button class="btnMain" onclick="doRegister()">Account Banayein ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="appPg">
+  <div class="topbar">
+    <div class="brand">
+      <span class="bl">🏠</span>
+      <h1>Flashzy Home</h1>
+    </div>
+    <div class="tright">
+      <div class="ubadge"><span class="udot"></span><span id="uname">—</span></div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="hbar" id="hbar"></div>
+
+  <div class="snav">
+    <button class="stab act" onclick="goSec('dash',this)"><span class="si">📊</span>Dashboard</button>
+    <button class="stab" onclick="goSec('chart',this)"><span class="si">📈</span>Charts</button>
+    <button class="stab" onclick="goSec('income',this)"><span class="si">💵</span>Income</button>
+    <button class="stab" onclick="goSec('products',this)"><span class="si">📦</span>Saman</button>
+    <button class="stab" onclick="goSec('purchases',this)"><span class="si">🛍️</span>Khareed</button>
+    <button class="stab" onclick="goSec('list',this)"><span class="si">📝</span>List & Order</button>
+    <button class="stab" onclick="goSec('invoices',this)"><span class="si">🧾</span>Invoice</button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="sec-dash" class="sec on">
+      <div class="st">📊 Dashboard <span class="sm" id="ownerLbl"></span></div>
+      <div class="sgrid">
+        <div class="sc cg"><div class="slb">Income (Month)</div><div class="svl" id="dInc">₹0</div><span class="sbg bgg">💵 Amdani</span></div>
+        <div class="sc cr"><div class="slb">Kharcha (Month)</div><div class="svl" id="dSpd">₹0</div><span class="sbg bgr">🔴 Spent</span></div>
+        <div class="sc co"><div class="slb">Bachat / Kami</div><div class="svl" id="dSav">₹0</div><span class="sbg bgo" id="dSavLbl">Balance</span></div>
+        <div class="sc cb"><div class="slb">Total Khareed</div><div class="svl" id="dCnt">0</div><span class="sbg bgb">🛍️ Items</span></div>
+        <div class="sc cp"><div class="slb">Low Stock Alert</div><div class="svl" id="dLow">0</div><span class="sbg bgp">⚠️ Alert</span></div>
+      </div>
+      <div id="lowStockAlerts" class="hide">
+        <div class="card">
+          <div class="card-h">⚠️ Khatam Hone Wale Saman <span>Jaldi mangwao!</span></div>
+          <div style="padding:14px" id="lowStockList"></div>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-h">🕒 Haali Khareed <span>Recent</span></div>
+          <div id="rItems"></div>
+        </div>
+        <div class="card">
+          <div class="card-h">📊 Mahine-war <span>Quick View</span></div>
+          <div style="padding:14px" id="miniCht"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div id="sec-chart" class="sec">
+      <div class="st">📈 Monthly Chart</div>
+      <div class="cctrl">
+        <select id="cyear" onchange="loadChart()">
+          <option value="2024">2024</option><option value="2025" selected>2025</option><option value="2026">2026</option>
+        </select>
+        <select id="ctype" onchange="renderChart()">
+          <option value="all">Income + Kharcha + Bachat</option>
+          <option value="inc">Sirf Income</option>
+          <option value="spd">Sirf Kharcha</option>
+          <option value="sav">Sirf Bachat</option>
+        </select>
+      </div>
+      <div class="ccrd">
+        <div style="font-size:13px;font-weight:700;margin-bottom:14px">🟢 Green=Bachat | 🔴 Red=Kharcha | 🔵 Blue=Income</div>
+        <div class="bwrap"><div class="bchart" id="bcht"><div class="glines"></div></div></div>
+        <div class="leg">
+          <div class="li2"><div class="ld" style="background:var(--bl)"></div>Income</div>
+          <div class="li2"><div class="ld" style="background:var(--rd)"></div>Kharcha</div>
+          <div class="li2"><div class="ld" style="background:var(--gr)"></div>Bachat</div>
+        </div>
+      </div>
+      <div class="sgrid">
+        <div class="sc cg"><div class="slb">Best Save Month</div><div class="svl" id="mxSv">₹0</div><span class="sbg bgg" id="mxSvM">—</span></div>
+        <div class="sc cr"><div class="slb">Max Kharcha</div><div class="svl" id="mxSp">₹0</div><span class="sbg bgr" id="mxSpM">—</span></div>
+        <div class="sc cb"><div class="slb">Saal Kul Income</div><div class="svl" id="yrInc">₹0</div><span class="sbg bgb" id="yrLbl">2025</span></div>
+        <div class="sc co"><div class="slb">Saal Kul Kharcha</div><div class="svl" id="yrSpd">₹0</div><span class="sbg bgo">Annual</span></div>
+      </div>
+    </div>
+
+    <!-- INCOME -->
+    <div id="sec-income" class="sec">
+      <div class="st">💵 Income (Amdani)</div>
+      <div class="income-grid">
+        <div>
+          <div class="card">
+            <div class="card-h">💵 Income Records <span id="incMonthLbl"></span></div>
+            <div class="tw" style="margin:0;border:none;border-radius:0">
+              <table>
+                <thead><tr><th>Date</th><th>Source</th><th>Amount</th><th>Note</th><th></th></tr></thead>
+                <tbody id="incTbody"></tbody>
+              </table>
+              <div class="tfoot"><span id="incCnt">0 records</span><span>Kul: <strong id="incTot" style="color:var(--gr)">₹0</strong></span></div>
+            </div>
+          </div>
+          <div class="abar">
+            <button class="btn green" onclick="openM('addIncomeM')">＋ Income Add</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-h">📊 Is Mahine</div>
+            <div style="padding:14px" id="incSummary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="sec-products" class="sec">
+      <div class="st">📦 Saman / Products</div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <input type="text" id="pSrch" placeholder="🔍 Saman search..." oninput="renderProducts()"
+          style="padding:8px 13px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none;min-width:180px">
+        <select id="pCatFilter" onchange="renderProducts()"
+          style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none">
+          <option value="">Sabhi Category</option>
+          <option>Grocery</option><option>Vegetable</option><option>Fruit</option>
+          <option>Dairy</option><option>Household</option><option>Medicine</option>
+          <option>Clothing</option><option>Electronics</option><option>Other</option>
+        </select>
+      </div>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="abar">
+        <button class="btn green" onclick="openM('addProdM')">＋ Naya Saman Add</button>
+      </div>
+    </div>
+
+    <!-- PURCHASES -->
+    <div id="sec-purchases" class="sec">
+      <div class="st">🛍️ Khareed (Purchases)</div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <select id="fmon" onchange="loadPurchases()"
+          style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none">
+          <option value="">Sare Mahine</option>
+          <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+          <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+          <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+          <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+        </select>
+        <select id="fyr" onchange="loadPurchases()"
+          style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none">
+          <option value="2024">2024</option><option value="2025" selected>2025</option><option value="2026">2026</option>
+        </select>
+        <input type="text" id="fsrch" placeholder="🔍 Search..." oninput="renderPurchases()"
+          style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none;min-width:150px">
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>📅 Date</th><th onclick="sortP('Item')">Item ⇅</th><th>Category</th>
+            <th>Qty</th><th>Per Unit</th><th onclick="sortP('TotalPrice')">Total ⇅</th>
+            <th>Note</th><th></th>
+          </tr></thead>
+          <tbody id="ptbody"></tbody>
+        </table>
+        <div class="tfoot"><span id="pcnt">0 items</span><span>Kul: <strong id="ptot" style="color:var(--ac)">₹0</strong></span></div>
+      </div>
+      <div class="abar">
+        <button class="btn green" onclick="openM('addPurchM')">＋ Khareed Add</button>
+        <button class="btn blue" onclick="expCSV()">📤 Export CSV</button>
+      </div>
+    </div>
+
+    <!-- LIST & ORDER -->
+    <div id="sec-list" class="sec">
+      <div class="st">📝 Shopping List & Order</div>
+      <div class="clayout">
+        <div>
+          <div class="lpanel">
+            <h3>🛒 Shopping List Banayein</h3>
+            <div class="fg"><label>List Ka Naam</label>
+              <input type="text" id="lname" placeholder="Ex: Hafte ki list...">
+            </div>
+            <div style="display:grid;grid-template-columns:2fr .7fr .7fr auto;gap:6px;margin-bottom:5px;padding:0 2px">
+              <span style="font-size:10px;color:var(--mt);font-weight:800">ITEM</span>
+              <span style="font-size:10px;color:var(--mt);font-weight:800">QTY</span>
+              <span style="font-size:10px;color:var(--mt);font-weight:800">₹/U</span>
+              <span></span>
+            </div>
+            <div class="irow">
+              <input type="text" id="nin" placeholder="Item naam..." onkeydown="if(event.key==='Enter')addLI()" list="pdl">
+              <datalist id="pdl"></datalist>
+              <input type="number" id="qin" placeholder="Qty" min="0.01" step="0.01">
+              <input type="number" id="pin" placeholder="₹" min="0">
+              <button class="badd" onclick="addLI()">＋</button>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="font-size:11px;color:var(--mt);font-weight:700;margin-bottom:6px">⚡ Low stock items (quick add):</div>
+              <div id="quickAddBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            </div>
+            <div class="liwrap" id="liwrap"></div>
+            <div class="ltbar">
+              <span style="font-size:12px;color:var(--mt);font-weight:700">💰 Kul Total</span>
+              <span class="lta" id="ltot">₹0</span>
+            </div>
+            <div style="display:flex;gap:7px;margin-top:10px">
+              <button class="btn green" onclick="saveList()" style="flex:1">💾 Save</button>
+              <button class="btn ghost" onclick="clearList()">🗑️ Clear</button>
+            </div>
+          </div>
+          <div class="sp">
+            <h4>📤 Share Karein</h4>
+            <button class="sbtn sw" onclick="shareL('wa')">💬 WhatsApp</button>
+            <button class="sbtn se" onclick="shareL('em')">📧 Email</button>
+          </div>
+          <div class="sp">
+            <h4>📋 Saved Lists</h4>
+            <div id="savedLists"></div>
+          </div>
+        </div>
+        <div>
+          <div class="order-panel">
+            <div class="order-logo">⚡ flashzy.online</div>
+            <div class="order-sub">Express Delivery — 30 Minute!</div>
+            <div style="font-size:11px;color:#c4b5fd;font-weight:700;margin-bottom:6px">📦 Order List:</div>
+            <div class="olist" id="olist"><div style="color:#a78bfa;font-size:12px;text-align:center;padding:8px">Items add karein...</div></div>
+            <div style="font-size:11px;color:#a78bfa;font-weight:700;margin-bottom:5px">📍 Delivery Address</div>
+            <input class="fzin" type="text" id="fzaddr" placeholder="Poora pata likhein...">
+            <div style="font-size:11px;color:#a78bfa;font-weight:700;margin-bottom:5px">📞 Mobile Number</div>
+            <input class="fzin" type="tel" id="fzph" placeholder="WhatsApp number...">
+            <div style="display:flex;gap:7px;margin:10px 0">
+              <div style="flex:1;background:rgba(255,255,255,.05);border-radius:7px;padding:8px;text-align:center">
+                <div style="font-size:16px;font-weight:900;color:#ff6b35" id="fztot">₹0</div>
+                <div style="font-size:10px;color:#a78bfa">Total</div>
+              </div>
+              <div style="flex:1;background:rgba(255,255,255,.05);border-radius:7px;padding:8px;text-align:center">
+                <div style="font-size:16px;font-weight:900;color:var(--gr)">FREE</div>
+                <div style="font-size:10px;color:#a78bfa">Delivery</div>
+              </div>
+              <div style="flex:1;background:rgba(255,255,255,.05);border-radius:7px;padding:8px;text-align:center">
+                <div style="font-size:16px;font-weight:900;color:var(--bl)" id="fzcnt">0</div>
+                <div style="font-size:10px;color:#a78bfa">Items</div>
+              </div>
+            </div>
+            <button class="fzobtn" onclick="flashzyOrder()">⚡ Flashzy Se Order Karein!</button>
+            <div style="background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.27);border-radius:7px;padding:8px;font-size:11px;color:#fca5a5;text-align:center">
+              🚀 30 Min Delivery · flashzy.online
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVOICES -->
+    <div id="sec-invoices" class="sec">
+      <div class="st">🧾 Monthly Invoices</div>
+      <div style="display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+        <select id="invMonth" style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none">
+          <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+          <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+          <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+          <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+        </select>
+        <select id="invYear" style="padding:8px 12px;background:var(--s1);border:1px solid var(--br);border-radius:8px;color:var(--tx);font-family:'Baloo 2',sans-serif;font-size:13px;outline:none">
+          <option value="2024">2024</option><option value="2025" selected>2025</option><option value="2026">2026</option>
+        </select>
+        <button class="btn orange" onclick="generateInvoice()">📊 Invoice Generate + Email</button>
+      </div>
+      <div id="invList" class="inv-list"></div>
+      <div id="invPreview"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+<div class="mover" id="forgotM">
+  <div class="mbox">
+    <h2>🔑 Password Reset</h2>
+    <p style="color:var(--mt);font-size:13px;margin-bottom:14px">Email daalein — temp password email se milega.</p>
+    <div class="fg"><label>Email</label><input type="email" id="femail" placeholder="aapki@email.com"></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('forgotM')">Cancel</button>
+      <button class="btnG" onclick="doForgot()">Reset Bhejen 📧</button>
+    </div>
+  </div>
+</div>
+
+<div class="mover" id="addHomeM">
+  <div class="mbox">
+    <h2>🏠 Naya Ghar Add</h2>
+    <div class="fg"><label>Ghar Ka Naam</label><input type="text" id="hname" placeholder="Ex: Mera Ghar..."></div>
+    <div class="fg"><label>Owner Ka Naam</label><input type="text" id="howner" placeholder="Owner naam"></div>
+    <div class="fg"><label>Address</label><input type="text" id="haddr" placeholder="Ghar ka pata"></div>
+    <div class="fg"><label>Monthly Budget (₹)</label><input type="number" id="hbudget" placeholder="Ex: 15000"></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('addHomeM')">Cancel</button>
+      <button class="btnG" onclick="doAddHome()">Add ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="mover" id="addProdM">
+  <div class="mbox">
+    <h2>📦 Naya Saman Add</h2>
+    <div id="addProdErr" class="msg er"></div>
+    <div class="fg"><label>Naam</label><input type="text" id="pname" placeholder="Chawal, Daal, Sabun..."></div>
+    <div class="fg"><label>Category</label>
+      <select id="pcat"><option>Grocery</option><option>Vegetable</option><option>Fruit</option>
+        <option>Dairy</option><option>Household</option><option>Medicine</option>
+        <option>Clothing</option><option>Electronics</option><option>Other</option></select>
+    </div>
+    <div class="fg"><div class="row2">
+      <div><label>Unit</label><input type="text" id="punit" placeholder="kg/pcs"></div>
+      <div><label>Avg Price ₹</label><input type="number" id="pprice" min="0"></div>
+    </div></div>
+    <div class="fg"><div class="row2">
+      <div><label>Current Stock</label><input type="number" id="pcstock" min="0" step="0.1"></div>
+      <div><label>Min Stock Alert</label><input type="number" id="pmstock" min="0" step="0.1"></div>
+    </div><div class="hint">Min se kam hone par alert aayega</div></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('addProdM')">Cancel</button>
+      <button class="btnG" onclick="doAddProduct()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="mover" id="editProdM">
+  <div class="mbox">
+    <h2>✏️ Saman Edit / Stock Update</h2>
+    <input type="hidden" id="epid">
+    <div class="fg"><label>Naam</label><input type="text" id="epname"></div>
+    <div class="fg"><label>Category</label>
+      <select id="epcat"><option>Grocery</option><option>Vegetable</option><option>Fruit</option>
+        <option>Dairy</option><option>Household</option><option>Medicine</option>
+        <option>Clothing</option><option>Electronics</option><option>Other</option></select>
+    </div>
+    <div class="fg"><div class="row2">
+      <div><label>Unit</label><input type="text" id="epunit"></div>
+      <div><label>Price ₹</label><input type="number" id="epprice" min="0"></div>
+    </div></div>
+    <div class="fg"><div class="row2">
+      <div><label>Current Stock</label><input type="number" id="epcstock" min="0" step="0.1"></div>
+      <div><label>Min Stock</label><input type="number" id="epmstock" min="0" step="0.1"></div>
+    </div></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('editProdM')">Cancel</button>
+      <button class="btnG" onclick="doEditProduct()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="mover" id="addPurchM">
+  <div class="mbox">
+    <h2>🛍️ Khareed Add</h2>
+    <div id="purchOk" class="msg ok hide">✅ Save ho gaya! Notification ja raha hai...</div>
+    <div class="fg"><label>Item Ka Naam</label>
+      <input type="text" id="purchItem" placeholder="Kya kharida?" list="purchDL">
+      <datalist id="purchDL"></datalist>
+    </div>
+    <div class="fg"><label>Category</label>
+      <select id="purchCat"><option>Grocery</option><option>Vegetable</option><option>Fruit</option>
+        <option>Dairy</option><option>Household</option><option>Medicine</option>
+        <option>Clothing</option><option>Electronics</option><option>Other</option></select>
+    </div>
+    <div class="fg"><div class="row2">
+      <div><label>Quantity</label><input type="number" id="purchQty" placeholder="Kitna?" min="0.01" step="0.01" oninput="calcTotal()"></div>
+      <div><label>Unit</label><input type="text" id="purchUnit" placeholder="kg/pcs"></div>
+    </div></div>
+    <div class="fg"><label>Per Unit Price ₹</label><input type="number" id="purchPrice" placeholder="₹" min="0" oninput="calcTotal()"></div>
+    <div id="totalPrev" class="hide" style="background:var(--s2);border-radius:8px;padding:10px 14px;margin-bottom:10px;font-weight:900;color:var(--ac);font-size:16px">
+      💰 Total: ₹<span id="totalAmt">0</span>
+    </div>
+    <div class="fg"><label>Date</label><input type="date" id="purchDate"></div>
+    <div class="fg"><label>Note (Optional)</label><input type="text" id="purchNote" placeholder="Koi note..."></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('addPurchM');resetPurchForm()">Cancel</button>
+      <button class="btnO" onclick="doAddPurchase()">💾 Save + Notify</button>
+    </div>
+  </div>
+</div>
+
+<div class="mover" id="addIncomeM">
+  <div class="mbox">
+    <h2>💵 Income Add</h2>
+    <div class="fg"><label>Amount ₹</label><input type="number" id="incAmt" placeholder="Kitna aaya?" min="0"></div>
+    <div class="fg"><label>Source</label>
+      <select id="incSrc"><option>Salary</option><option>Business</option><option>Rent</option>
+        <option>Investment</option><option>Gift</option><option>Other</option></select>
+    </div>
+    <div class="fg"><label>Date</label><input type="date" id="incDate"></div>
+    <div class="fg"><label>Note</label><input type="text" id="incNote" placeholder="Details..."></div>
+    <div class="mbtns">
+      <button class="btnS" onclick="closeM('addIncomeM')">Cancel</button>
+      <button class="btnG" onclick="doAddIncome()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CONFIG — Apna GAS URL yahan daalein
+// ══════════════════════════════════════════════════════
+var GAS = "https://script.google.com/macros/s/AKfycbxokWECC_M0ISQUIAEF5mtczMy41c5NIKakmVQj9BEiCPu_EU-AWqu_kqJQXW3wN6on/exec";
+// ══════════════════════════════════════════════════════
+
+// ── STATE ──
+var CU=null, CH=null, CS='dash';
+var allProducts=[], allPurchases=[], allIncome=[], monthlyData=[];
+var listItems=[], savedLists=[];
+var PSK='Date', PSD=-1;
+var MN=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MF=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+var NOW=new Date();
+
+// ── HELPERS ──
+function g(id){ return document.getElementById(id); }
+function v(id){ var e=g(id); return e?e.value:''; }
+function fmt(n){ return '₹'+(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2}); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function escQ(s){ return String(s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+function toast(msg,type){
+  var t=g('toast');
+  t.textContent=msg;
+  t.className='on '+(type==='er'?'er':'ok');
+  clearTimeout(t._t);
+  t._t=setTimeout(function(){ t.className=''; },3500);
+}
+
+function openM(id){ var m=g(id); if(m) m.classList.add('on'); }
+function closeM(id){ var m=g(id); if(m) m.classList.remove('on'); }
+
+function showMsg(id, msg, type){
+  var e=g(id); if(!e) return;
+  e.textContent=msg;
+  e.className='msg '+(type||'er')+' on';
+  setTimeout(function(){ if(e) e.classList.remove('on'); }, 5000);
+}
+
+function load(msg){
+  var ol=g('loadOverlay'); if(ol) ol.classList.add('on');
+  var lm=g('loadMsg'); if(lm) lm.textContent=msg||'Loading...';
+}
+function unload(){ var ol=g('loadOverlay'); if(ol) ol.classList.remove('on'); }
+
+// ── SCREEN SWITCHING — THE KEY FIX ──
+function showApp(){
+  var auth=g('authPg'), app=g('appPg');
+  auth.classList.add('hidden');
+  app.classList.add('visible');
+}
+function showAuth(){
+  var auth=g('authPg'), app=g('appPg');
+  app.classList.remove('visible');
+  auth.classList.remove('hidden');
+}
+
+// ── JSONP API ──
+function api(data){
+  return new Promise(function(resolve){
+    if(!GAS||GAS.indexOf('YOUR_GOOGLE')>=0){
+      resolve({status:'error',message:'GAS URL configure karein — index.html mein GAS variable mein apna URL daalein'});
+      return;
+    }
+    var cbName='cb_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+    var timedOut=false;
+    var timer=setTimeout(function(){
+      timedOut=true; cleanup();
+      resolve({status:'error',message:'Timeout — Internet ya GAS URL check karein'});
+    },25000);
+    function cleanup(){
+      clearTimeout(timer);
+      if(window[cbName]) try{ delete window[cbName]; }catch(e){}
+      var s=document.getElementById(cbName+'_s');
+      if(s && s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cbName]=function(res){
+      if(timedOut) return;
+      cleanup();
+      resolve(res||{status:'error',message:'Empty response'});
+    };
+    var params=[];
+    Object.keys(data).forEach(function(k){
+      var val=data[k];
+      if(val===undefined||val===null) return;
+      params.push(encodeURIComponent(k)+'='+encodeURIComponent(
+        typeof val==='object'?JSON.stringify(val):String(val)
+      ));
+    });
+    params.push('callback='+cbName);
+    var s=document.createElement('script');
+    s.id=cbName+'_s';
+    s.src=GAS+'?'+params.join('&');
+    s.onerror=function(){
+      if(timedOut) return;
+      cleanup();
+      resolve({status:'error',message:'Script load error — GAS URL ya internet check karein'});
+    };
+    document.head.appendChild(s);
+  });
+}
+
+// ══════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════
+function showTab(tab,btn){
+  document.querySelectorAll('.auth-tab').forEach(function(b){ b.classList.remove('act'); });
+  btn.classList.add('act');
+  if(tab==='login'){
+    g('loginForm').classList.remove('hide');
+    g('registerForm').classList.add('hide');
+  } else {
+    g('loginForm').classList.add('hide');
+    g('registerForm').classList.remove('hide');
+  }
+}
+
+async function doLogin(){
+  var email=v('lemail').trim().toLowerCase(), pass=v('lpass');
+  g('lErr').classList.remove('on');
+  g('lOk').classList.remove('on');
+  if(!email){ showMsg('lErr','📧 Email daalein'); return; }
+  if(!pass){ showMsg('lErr','🔒 Password daalein'); return; }
+
+  load('Login ho raha hai...');
+  var res=await api({action:'login', email:email, password:pass});
+  unload();
+
+  if(res.status==='ok'){
+    CU=res.user;
+    g('uname').textContent=CU.Name;
+    showApp();                  // ← FIXED: proper screen switch
+    await loadHomes();
+  } else {
+    showMsg('lErr', res.message||'Login failed. Email ya password check karein.');
+  }
+}
+
+async function doRegister(){
+  var name=v('rname').trim(), email=v('remail').trim().toLowerCase();
+  var phone=v('rphone').trim(), pass=v('rpass'), pass2=v('rpass2');
+  g('rErr').classList.remove('on');
+  if(!name){ showMsg('rErr','Naam likhein'); return; }
+  if(!email||email.indexOf('@')<0){ showMsg('rErr','Sahi email likhein'); return; }
+  if(!pass||pass.length<6){ showMsg('rErr','Password min 6 characters'); return; }
+  if(pass!==pass2){ showMsg('rErr','Dono passwords same nahi hain'); return; }
+
+  load('Account ban raha hai...');
+  var res=await api({action:'register', name:name, email:email, phone:phone, password:pass,
+    notifyEmail:g('rnotifyEmail').checked?'true':'false',
+    notifyWA:g('rnotifyWA').checked?'true':'false'});
+  unload();
+
+  if(res.status==='ok'){
+    g('lOk').textContent='✅ Account ban gaya! Ab login karein.';
+    g('lOk').className='msg ok on';
+    showTab('login', document.querySelector('.auth-tab'));
+    g('lemail').value=email;
+    ['rname','remail','rphone','rpass','rpass2'].forEach(function(id){ g(id).value=''; });
+    toast('✅ Register ho gaya!');
+  } else {
+    showMsg('rErr', res.message||'Registration failed');
+  }
+}
+
+async function doForgot(){
+  var email=v('femail').trim();
+  if(!email){ toast('Email daalein','er'); return; }
+  load('Reset bheja ja raha hai...');
+  var res=await api({action:'forgotPassword', email:email});
+  unload();
+  closeM('forgotM');
+  toast(res.status==='ok'?'📧 Reset email bheja gaya!':'Error: '+(res.message||''), res.status==='ok'?'ok':'er');
+}
+
+function doLogout(){
+  CU=null; CH=null;
+  allProducts=[]; allPurchases=[]; allIncome=[]; listItems=[]; monthlyData=[];
+  showAuth();                   // ← FIXED: proper screen switch
+  g('lpass').value='';
+  g('lErr').classList.remove('on');
+  g('lOk').classList.remove('on');
+}
+
+// ══════════════════════════════════════
+//  HOMES
+// ══════════════════════════════════════
+async function loadHomes(){
+  load('Ghar load ho raha hai...');
+  var res=await api({action:'getHomes', userId:CU.UserID});
+  unload();
+  if(res.status==='ok'){
+    var homes=res.homes||[];
+    if(!homes.length){ openM('addHomeM'); return; }
+    if(!CH) CH=String(homes[0].HomeID);
+    renderHomeTabs(homes);
+    await loadDashboard();
+  } else {
+    toast('Homes load error: '+(res.message||''),'er');
+  }
+}
+
+function renderHomeTabs(homes){
+  var bar=g('hbar'); bar.innerHTML='';
+  homes.forEach(function(h){
+    var b=document.createElement('button');
+    b.className='htab'+(String(h.HomeID)===String(CH)?' act':'');
+    b.innerHTML='🏠 '+h.Name+' <small style="color:var(--mt);font-size:10px">('+h.Owner+')</small>';
+    b.onclick=(function(home){
+      return async function(){
+        CH=String(home.HomeID);
+        document.querySelectorAll('.htab').forEach(function(x){ x.classList.remove('act'); });
+        b.classList.add('act');
+        var cur=homes.find(function(hh){ return String(hh.HomeID)===String(CH); });
+        if(cur) g('ownerLbl').textContent='— '+cur.Owner+(cur.Budget>0?' | Budget: '+fmt(cur.Budget):'');
+        await refresh();
+      };
+    })(h);
+    bar.appendChild(b);
+  });
+  var ab=document.createElement('button');
+  ab.className='hadd'; ab.textContent='＋ Ghar Add';
+  ab.onclick=function(){ openM('addHomeM'); };
+  bar.appendChild(ab);
+  var cur=homes.find(function(h){ return String(h.HomeID)===String(CH); });
+  if(cur) g('ownerLbl').textContent='— '+cur.Owner+(cur.Budget>0?' | Budget: '+fmt(cur.Budget):'');
+}
+
+async function doAddHome(){
+  var name=v('hname').trim(), owner=v('howner').trim();
+  if(!name||!owner){ toast('Naam aur owner daalein','er'); return; }
+  load('Ghar add ho raha hai...');
+  var res=await api({action:'addHome', userId:CU.UserID, name:name, owner:owner,
+    address:v('haddr').trim(), budget:parseFloat(v('hbudget'))||0});
+  unload();
+  if(res.status==='ok'){
+    closeM('addHomeM');
+    CH=String(res.homeId);
+    ['hname','howner','haddr','hbudget'].forEach(function(id){ g(id).value=''; });
+    await loadHomes();
+    toast('✅ Ghar add ho gaya!');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+// ══════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════
+function goSec(sec,btn){
+  document.querySelectorAll('.sec').forEach(function(e){ e.classList.remove('on'); });
+  var s=g('sec-'+sec); if(s) s.classList.add('on');
+  document.querySelectorAll('.stab').forEach(function(b){ b.classList.remove('act'); });
+  if(btn) btn.classList.add('act');
+  CS=sec;
+  refresh();
+}
+
+async function refresh(){
+  if(!CH) return;
+  if(CS==='dash')           await loadDashboard();
+  else if(CS==='chart')     await loadChart();
+  else if(CS==='income')    await loadIncome();
+  else if(CS==='products')  await loadProducts();
+  else if(CS==='purchases') await loadPurchases();
+  else if(CS==='list')      renderList();
+  else if(CS==='invoices')  await loadInvoices();
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+async function loadDashboard(){
+  load('Dashboard load ho raha hai...');
+  var res=await api({action:'getDashboard', homeId:CH, month:NOW.getMonth()+1, year:NOW.getFullYear()});
+  unload();
+  if(res.status!=='ok'){ toast('Dashboard error: '+(res.message||''),'er'); return; }
+  var d=res.dashboard;
+
+  g('dInc').textContent=fmt(d.totalIncome);
+  g('dSpd').textContent=fmt(d.totalSpend);
+  var sv=d.saved||0;
+  g('dSav').textContent=fmt(Math.abs(sv));
+  g('dSav').style.color=sv>=0?'var(--gr)':'var(--rd)';
+  g('dSavLbl').textContent=sv>=0?'✅ Bachat':'⚠️ Zyada';
+  g('dCnt').textContent=d.purchaseCount;
+  g('dLow').textContent=d.lowStockItems;
+
+  // Low stock
+  if(d.lowStockItems>0){
+    g('lowStockAlerts').classList.remove('hide');
+    g('lowStockList').innerHTML=(d.lowStock||[]).map(function(s){
+      return '<div class="alert-row">'+
+        '<div><div style="font-weight:700;font-size:13px">⚠️ '+s.ProductName+'</div>'+
+        '<div style="font-size:11px;color:var(--mt)">Min: '+s.MinQty+' '+s.Unit+'</div></div>'+
+        '<div style="font-size:12px;color:var(--rd);font-weight:700">'+s.CurrentQty+' bacha</div>'+
+        '<button class="btn sm green" onclick="quickBuy(\''+escQ(s.ProductName)+'\')">🛒 Add</button></div>';
+    }).join('');
+  } else {
+    g('lowStockAlerts').classList.add('hide');
+  }
+
+  // Recent purchases
+  var cols=['var(--gr)','var(--ac)','var(--bl)','var(--rd)','var(--pu)'];
+  var rec=d.recentPurchases||[];
+  var ri=g('rItems');
+  if(!rec.length){
+    ri.innerHTML='<div class="es"><div class="ei">🛍️</div><p>Koi khareed nahi abhi tak.<br>Khareed tab mein add karein.</p></div>';
+  } else {
+    ri.innerHTML=rec.map(function(p,i){
+      return '<div class="ri-item">'+
+        '<div class="rid" style="background:'+cols[i%cols.length]+'"></div>'+
+        '<div class="rii">'+
+        '<div class="rin">'+p.Item+'</div>'+
+        '<div class="ris">'+p.Date+' · '+p.Qty+' '+(p.Unit||'')+'· ₹'+(p.PricePerUnit||0)+'/unit</div>'+
+        '</div>'+
+        '<div class="ria">'+fmt(p.TotalPrice)+'</div></div>';
+    }).join('');
+  }
+
+  await loadMonthlyMini();
+}
+
+async function loadMonthlyMini(){
+  var res=await api({action:'getMonthlyData', homeId:CH, year:NOW.getFullYear()});
+  if(res.status!=='ok') return;
+  monthlyData=res.monthlyData||[];
+  var maxAmt=Math.max.apply(null, monthlyData.map(function(d){ return Math.max(d.income||0,d.spend||0); }).concat([1]));
+  g('miniCht').innerHTML=monthlyData.map(function(d){
+    var sp=d.spend||0, pct=Math.round((sp/maxAmt)*100);
+    var col=(d.saved||0)>=0?'var(--gr)':'var(--rd)';
+    var disp=sp>999?Math.round(sp/1000)+'k':Math.round(sp);
+    return '<div class="mbar">'+
+      '<div class="mbl">'+MN[d.month]+'</div>'+
+      '<div class="mbb"><div class="mbf" style="width:'+pct+'%;background:'+col+'"></div></div>'+
+      '<div class="mbv" style="color:'+col+'">'+disp+'</div></div>';
+  }).join('');
+}
+
+// ══════════════════════════════════════
+//  CHART
+// ══════════════════════════════════════
+async function loadChart(){
+  load('Chart load ho raha hai...');
+  var res=await api({action:'getMonthlyData', homeId:CH, year:v('cyear')});
+  unload();
+  if(res.status!=='ok') return;
+  monthlyData=res.monthlyData||[];
+  renderChart();
+}
+
+function renderChart(){
+  var tp=v('ctype');
+  var allV=monthlyData.flatMap(function(d){ return[d.income||0,d.spend||0,Math.abs(d.saved||0)]; });
+  var mx=Math.max.apply(null,allV.concat([1]));
+  var con=g('bcht'); con.innerHTML='<div class="glines"></div>';
+  monthlyData.forEach(function(d){
+    var el=document.createElement('div'); el.className='bg2';
+    var sv=d.saved||0, inc=d.income||0;
+    var pc=inc>0?(sv>=0?'+':'-')+Math.round((Math.abs(sv)/inc)*100)+'%':'0%';
+    var pcCol=sv>=0?'var(--gr)':'var(--rd)';
+    var bars='';
+    if(tp==='all'||tp==='inc') bars+='<div class="bar ibar" style="height:'+Math.max(3,Math.round(((d.income||0)/mx)*220))+'px" data-t="Income: '+fmt(d.income)+'"></div>';
+    if(tp==='all'||tp==='spd') bars+='<div class="bar ebar" style="height:'+Math.max(3,Math.round(((d.spend||0)/mx)*220))+'px" data-t="Kharcha: '+fmt(d.spend)+'"></div>';
+    if(tp==='all'||tp==='sav'){
+      var h=Math.max(3,Math.round((Math.abs(d.saved||0)/mx)*220));
+      bars+='<div class="bar '+(sv>=0?'sbar':'ebar')+'" style="height:'+h+'px" data-t="Bachat: '+fmt(d.saved)+'"></div>';
+    }
+    el.innerHTML='<div class="bpct" style="color:'+pcCol+'">'+pc+'</div>'+
+      '<div class="bcols">'+bars+'</div>'+
+      '<div class="blbl">'+MN[d.month]+'</div>';
+    con.appendChild(el);
+  });
+  if(!monthlyData.length) return;
+  var bsv=monthlyData.reduce(function(a,b){ return (b.saved||0)>(a.saved||0)?b:a; },monthlyData[0]);
+  var bsp=monthlyData.reduce(function(a,b){ return (b.spend||0)>(a.spend||0)?b:a; },monthlyData[0]);
+  var yInc=monthlyData.reduce(function(s,d){ return s+(d.income||0); },0);
+  var ySpd=monthlyData.reduce(function(s,d){ return s+(d.spend||0); },0);
+  g('mxSv').textContent=fmt(bsv.saved); g('mxSvM').textContent=MN[bsv.month];
+  g('mxSp').textContent=fmt(bsp.spend); g('mxSpM').textContent=MN[bsp.month];
+  g('yrInc').textContent=fmt(yInc); g('yrLbl').textContent=v('cyear');
+  g('yrSpd').textContent=fmt(ySpd);
+}
+
+// ══════════════════════════════════════
+//  INCOME
+// ══════════════════════════════════════
+async function loadIncome(){
+  load('Income load ho raha hai...');
+  var res=await api({action:'getIncome', homeId:CH});
+  unload();
+  if(res.status!=='ok') return;
+  allIncome=res.income||[];
+  renderIncome();
+}
+
+function renderIncome(){
+  var inc=allIncome.slice().sort(function(a,b){ return new Date(b.Date)-new Date(a.Date); });
+  var tot=inc.reduce(function(s,i){ return s+parseFloat(i.Amount||0); },0);
+  g('incCnt').textContent=inc.length+' records';
+  g('incTot').textContent=fmt(tot);
+  var tb=g('incTbody');
+  if(!inc.length){
+    tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--mt)">Koi income nahi. ＋ Add karein.</td></tr>';
+  } else {
+    tb.innerHTML=inc.map(function(i){
+      return '<tr>'+
+        '<td style="color:var(--mt);font-size:12px">'+i.Date+'</td>'+
+        '<td><span class="bdg bg2">'+(i.Source||'')+'</span></td>'+
+        '<td style="font-weight:900;color:var(--gr)">'+fmt(i.Amount)+'</td>'+
+        '<td style="font-size:12px;color:var(--mt)">'+(i.Note||'')+'</td>'+
+        '<td><button onclick="delIncome(\''+i.IncomeID+'\')" style="background:none;border:none;color:var(--rd);cursor:pointer;font-size:13px;opacity:.6">🗑️</button></td></tr>';
+    }).join('');
+  }
+  // Summary
+  var curMon=NOW.getMonth()+1, curYr=NOW.getFullYear();
+  var mInc=allIncome.filter(function(i){ return Number(i.Month)===curMon&&Number(i.Year)===curYr; })
+    .reduce(function(s,i){ return s+parseFloat(i.Amount||0); },0);
+  var mSpd=allPurchases.filter(function(p){ return Number(p.Month)===curMon&&Number(p.Year)===curYr; })
+    .reduce(function(s,p){ return s+parseFloat(p.TotalPrice||0); },0);
+  var mSav=mInc-mSpd;
+  g('incSummary').innerHTML=
+    '<div style="font-size:11px;color:var(--mt);font-weight:800;margin-bottom:10px">'+MF[curMon]+' '+curYr+'</div>'+
+    '<div style="background:var(--s2);border-radius:9px;padding:12px 14px;margin-bottom:8px">'+
+    '<div style="font-size:11px;color:var(--mt)">Income</div>'+
+    '<div style="font-size:20px;font-weight:900;color:var(--gr)">'+fmt(mInc)+'</div></div>'+
+    '<div style="background:var(--s2);border-radius:9px;padding:12px 14px;margin-bottom:8px">'+
+    '<div style="font-size:11px;color:var(--mt)">Kharcha</div>'+
+    '<div style="font-size:20px;font-weight:900;color:var(--rd)">'+fmt(mSpd)+'</div></div>'+
+    '<div style="background:var(--s2);border-radius:9px;padding:12px 14px">'+
+    '<div style="font-size:11px;color:var(--mt)">'+(mSav>=0?'Bachat':'Zyada Kharcha')+'</div>'+
+    '<div style="font-size:20px;font-weight:900;color:'+(mSav>=0?'var(--gr)':'var(--rd)')+'">'+fmt(Math.abs(mSav))+'</div></div>';
+}
+
+async function doAddIncome(){
+  var amt=parseFloat(v('incAmt')), date=v('incDate');
+  if(!amt||amt<=0){ toast('Amount daalein','er'); return; }
+  if(!date){ toast('Date daalein','er'); return; }
+  load('Save ho raha hai...');
+  var res=await api({action:'addIncome', homeId:CH, userId:CU.UserID,
+    amount:amt, source:v('incSrc'), date:date, note:v('incNote').trim()});
+  unload();
+  if(res.status==='ok'){
+    closeM('addIncomeM');
+    g('incAmt').value=''; g('incNote').value='';
+    await loadIncome();
+    toast('✅ Income add ho gayi!');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+async function delIncome(id){
+  if(!confirm('Delete karein?')) return;
+  var res=await api({action:'deleteIncome', homeId:CH, incomeId:id});
+  if(res.status==='ok'){
+    allIncome=allIncome.filter(function(i){ return i.IncomeID!==id; });
+    renderIncome(); toast('Delete ho gaya');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+// ══════════════════════════════════════
+//  PRODUCTS
+// ══════════════════════════════════════
+async function loadProducts(){
+  load('Saman load ho raha hai...');
+  var res=await api({action:'getProducts', homeId:CH});
+  unload();
+  if(res.status!=='ok') return;
+  allProducts=res.products||[];
+  renderProducts(); updateDatalists(); renderQuickAdd();
+}
+
+function renderProducts(){
+  var srch=v('pSrch').toLowerCase(), cat=v('pCatFilter');
+  var prods=allProducts.filter(function(p){
+    if(srch&&(p.Name||'').toLowerCase().indexOf(srch)<0) return false;
+    if(cat&&p.Category!==cat) return false;
+    return true;
+  });
+  var catColors={'Grocery':'var(--gr)','Vegetable':'#4ade80','Fruit':'#fb923c','Dairy':'var(--bl)',
+    'Household':'var(--pu)','Medicine':'var(--rd)','Clothing':'#ec4899','Electronics':'var(--cy)','Other':'var(--mt)'};
+  var grid=g('pgrid');
+  if(!prods.length){
+    grid.innerHTML='<div class="es" style="grid-column:1/-1"><div class="ei">📦</div><p>Koi saman nahi. ＋ Add karein.</p></div>';
+    return;
+  }
+  grid.innerHTML=prods.map(function(p){
+    var stk=parseFloat(p.CurrentStock||0), mn=parseFloat(p.MinStock||0);
+    var low=mn>0&&stk<=mn;
+    var col=low?'var(--rd)':stk<mn*2?'var(--ac)':'var(--gr)';
+    return '<div class="pcard'+(low?' low':'')+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">'+
+      '<div class="pc-name">'+p.Name+'</div>'+
+      '<span style="width:8px;height:8px;border-radius:50%;background:'+col+';flex:none;margin-top:4px;box-shadow:0 0 6px '+col+'"></span></div>'+
+      '<div class="pc-cat"><span style="color:'+(catColors[p.Category]||'var(--mt)')+'">●</span> '+(p.Category||'')+'</div>'+
+      '<div class="pc-stock">'+stk+'<span style="font-size:12px;font-weight:400;color:var(--mt)"> '+(p.Unit||'pcs')+'</span></div>'+
+      '<div class="pc-meta"><span>Min: '+mn+'</span><span>₹'+(p.Price||0)+'/'+( p.Unit||'pcs')+'</span></div>'+
+      (low?'<div style="font-size:11px;color:var(--rd);font-weight:700;margin-top:4px">⚠️ Low Stock!</div>':'')+
+      '<div class="pc-actions">'+
+      '<button class="pc-btn" onclick="openEditProd(\''+p.ProductID+'\')">✏️ Edit</button>'+
+      '<button class="pc-btn add" onclick="quickBuy(\''+escQ(p.Name)+'\')">🛒 Khareed</button>'+
+      '</div></div>';
+  }).join('');
+}
+
+function updateDatalists(){
+  var dl1=g('purchDL'), dl2=g('pdl');
+  var opts=allProducts.map(function(p){ return '<option value="'+escQ(p.Name)+'">'; }).join('');
+  if(dl1) dl1.innerHTML=opts;
+  if(dl2) dl2.innerHTML=opts;
+}
+
+function renderQuickAdd(){
+  var el=g('quickAddBtns'); if(!el) return;
+  var low=allProducts.filter(function(p){
+    var s=parseFloat(p.CurrentStock||0), m=parseFloat(p.MinStock||0);
+    return m>0&&s<=m;
+  });
+  if(!low.length){
+    el.innerHTML='<span style="font-size:11px;color:var(--mt)">Sab stock theek hai ✅</span>';
+    return;
+  }
+  el.innerHTML=low.map(function(p){
+    return '<button style="padding:4px 10px;border-radius:6px;border:1px solid rgba(239,68,68,.3);'+
+      'background:rgba(239,68,68,.07);color:var(--rd);font-family:\'Baloo 2\',sans-serif;'+
+      'font-size:11px;font-weight:700;cursor:pointer" onclick="quickBuy(\''+escQ(p.Name)+'\')">⚠️ '+p.Name+'</button>';
+  }).join('');
+}
+
+async function doAddProduct(){
+  var name=v('pname').trim();
+  if(!name){ showMsg('addProdErr','Naam likhein'); return; }
+  load('Save ho raha hai...');
+  var res=await api({action:'addProduct', homeId:CH, userId:CU.UserID,
+    name:name, category:v('pcat'), unit:v('punit').trim()||'pcs',
+    price:parseFloat(v('pprice'))||0,
+    currentStock:parseFloat(v('pcstock'))||0,
+    minStock:parseFloat(v('pmstock'))||0});
+  unload();
+  if(res.status==='ok'){
+    closeM('addProdM');
+    ['pname','punit','pprice','pcstock','pmstock'].forEach(function(id){ g(id).value=''; });
+    await loadProducts();
+    toast('✅ Saman add ho gaya!');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+function openEditProd(id){
+  var p=allProducts.find(function(x){ return String(x.ProductID)===String(id); });
+  if(!p) return;
+  g('epid').value=id; g('epname').value=p.Name||''; g('epcat').value=p.Category||'Grocery';
+  g('epunit').value=p.Unit||'pcs'; g('epprice').value=p.Price||0;
+  g('epcstock').value=p.CurrentStock||0; g('epmstock').value=p.MinStock||0;
+  openM('editProdM');
+}
+
+async function doEditProduct(){
+  load('Update ho raha hai...');
+  var res=await api({action:'updateProduct', productId:v('epid'),
+    name:v('epname').trim(), category:v('epcat'), unit:v('epunit').trim(),
+    price:parseFloat(v('epprice'))||0,
+    currentStock:parseFloat(v('epcstock'))||0,
+    minStock:parseFloat(v('epmstock'))||0});
+  unload();
+  if(res.status==='ok'){ closeM('editProdM'); await loadProducts(); toast('✅ Update ho gaya!'); }
+  else toast('Error: '+(res.message||''),'er');
+}
+
+function quickBuy(name){
+  goSec('purchases', null);
+  document.querySelectorAll('.stab').forEach(function(b,i){ b.classList.toggle('act',i===4); });
+  setTimeout(function(){
+    openM('addPurchM');
+    g('purchItem').value=name;
+    var p=allProducts.find(function(x){ return x.Name.toLowerCase()===name.toLowerCase(); });
+    if(p){ g('purchUnit').value=p.Unit||'pcs'; g('purchPrice').value=p.Price||0; }
+    g('purchDate').value=new Date().toISOString().split('T')[0];
+  },100);
+}
+
+// ══════════════════════════════════════
+//  PURCHASES
+// ══════════════════════════════════════
+async function loadPurchases(){
+  load('Khareed load ho rahi hai...');
+  var body={action:'getPurchases', homeId:CH};
+  var mon=v('fmon'), yr=v('fyr');
+  if(mon) body.month=mon;
+  if(yr) body.year=yr;
+  var res=await api(body);
+  unload();
+  if(res.status!=='ok') return;
+  allPurchases=res.purchases||[];
+  renderPurchases();
+}
+
+function sortP(k){ PSK===k?PSD*=-1:(PSK=k,PSD=-1); renderPurchases(); }
+
+function renderPurchases(){
+  var srch=v('fsrch').toLowerCase();
+  var list=allPurchases.filter(function(p){
+    if(!srch) return true;
+    return (p.Item||'').toLowerCase().indexOf(srch)>=0||
+           (p.Category||'').toLowerCase().indexOf(srch)>=0;
+  });
+  list=list.slice().sort(function(a,b){
+    var av=a[PSK]||0, bv=b[PSK]||0;
+    if(PSK==='Date'){ av=new Date(av); bv=new Date(bv); }
+    else{ av=parseFloat(av)||0; bv=parseFloat(bv)||0; }
+    return PSD*(av>bv?1:av<bv?-1:0);
+  });
+  var tot=list.reduce(function(s,p){ return s+parseFloat(p.TotalPrice||0); },0);
+  g('pcnt').textContent=list.length+' items';
+  g('ptot').textContent=fmt(tot);
+  var tb=g('ptbody');
+  if(!list.length){
+    tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--mt)">Koi khareed nahi. ＋ Add karein.</td></tr>';
+    return;
+  }
+  tb.innerHTML=list.map(function(p){
+    return '<tr>'+
+      '<td style="color:var(--mt);font-size:12px">'+p.Date+'<br><span style="color:var(--bl);font-size:10px">'+MN[Number(p.Month)||0]+'</span></td>'+
+      '<td><div style="font-weight:800">'+p.Item+'</div></td>'+
+      '<td><span class="bdg bp">'+(p.Category||'')+'</span></td>'+
+      '<td>'+(p.Qty||0)+' '+(p.Unit||'')+'</td>'+
+      '<td>₹'+parseFloat(p.PricePerUnit||0).toFixed(2)+'</td>'+
+      '<td><strong style="color:var(--ac)">'+fmt(p.TotalPrice)+'</strong></td>'+
+      '<td style="font-size:11px;color:var(--mt)">'+(p.Note||'')+'</td>'+
+      '<td><button onclick="delPurch(\''+p.PurchaseID+'\')" style="background:none;border:none;color:var(--rd);cursor:pointer;font-size:13px;opacity:.6">🗑️</button></td></tr>';
+  }).join('');
+}
+
+function calcTotal(){
+  var q=parseFloat(v('purchQty')), p=parseFloat(v('purchPrice'));
+  if(!isNaN(q)&&!isNaN(p)&&q>0&&p>=0){
+    g('totalAmt').textContent=(q*p).toFixed(2);
+    g('totalPrev').classList.remove('hide');
+  }
+}
+
+function resetPurchForm(){
+  ['purchItem','purchQty','purchUnit','purchPrice','purchNote'].forEach(function(id){ var e=g(id); if(e) e.value=''; });
+  g('totalPrev').classList.add('hide');
+  g('purchOk').classList.add('hide');
+}
+
+async function doAddPurchase(){
+  var item=v('purchItem').trim(), qty=parseFloat(v('purchQty')), price=parseFloat(v('purchPrice')), date=v('purchDate');
+  if(!item){ toast('Item naam daalein','er'); return; }
+  if(!qty||qty<=0){ toast('Quantity daalein','er'); return; }
+  if(isNaN(price)||price<0){ toast('Price daalein','er'); return; }
+  if(!date){ toast('Date daalein','er'); return; }
+  load('Save aur notify ho raha hai...');
+  var res=await api({action:'addPurchase', homeId:CH, userId:CU.UserID,
+    item:item, category:v('purchCat'), qty:qty,
+    unit:v('purchUnit').trim()||'pcs', pricePerUnit:price, date:date,
+    note:v('purchNote').trim()});
+  unload();
+  if(res.status==='ok'){
+    g('purchOk').classList.remove('hide');
+    setTimeout(function(){
+      closeM('addPurchM'); resetPurchForm();
+      loadPurchases(); loadDashboard();
+      toast('✅ Khareed save! Email + WhatsApp notification bheja gaya.');
+    },1200);
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+async function delPurch(id){
+  if(!confirm('Yeh khareed delete karein?')) return;
+  load('Delete ho raha hai...');
+  var res=await api({action:'deletePurchase', purchaseId:id});
+  unload();
+  if(res.status==='ok'){
+    allPurchases=allPurchases.filter(function(p){ return p.PurchaseID!==id; });
+    renderPurchases(); toast('Delete ho gaya');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+function expCSV(){
+  if(!allPurchases.length){ toast('Koi data nahi','er'); return; }
+  var rows=['Date,Item,Category,Qty,Unit,PricePerUnit,Total,Note'];
+  allPurchases.slice().sort(function(a,b){ return new Date(a.Date)-new Date(b.Date); }).forEach(function(p){
+    rows.push([p.Date,p.Item,p.Category,p.Qty,p.Unit,p.PricePerUnit,p.TotalPrice,(p.Note||'')].join(','));
+  });
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+  a.download='khareed_'+new Date().toISOString().split('T')[0]+'.csv';
+  a.click();
+  toast('✅ CSV export ho gayi!');
+}
+
+// ══════════════════════════════════════
+//  LIST & ORDER
+// ══════════════════════════════════════
+function renderList(){ renderLI(); renderOrderPanel(); renderSavedLists(); renderQuickAdd(); }
+
+function addLI(){
+  var n=v('nin').trim(), q=parseFloat(v('qin')), p=parseFloat(v('pin'));
+  if(!n){ toast('Item naam daalein','er'); return; }
+  if(isNaN(q)||q<=0){ toast('Qty daalein','er'); return; }
+  if(isNaN(p)||p<0){ toast('Price daalein','er'); return; }
+  listItems.push({name:n,qty:q,price:p,total:+(q*p).toFixed(2)});
+  g('nin').value=''; g('qin').value=''; g('pin').value='';
+  renderLI(); renderOrderPanel(); g('nin').focus();
+}
+
+function renderLI(){
+  var w=g('liwrap');
+  if(!listItems.length){
+    w.innerHTML='<div style="color:var(--mt);font-size:12px;padding:8px;text-align:center">Empty — upar add karein ↑</div>';
+    g('ltot').textContent='₹0'; return;
+  }
+  w.innerHTML=listItems.map(function(it,i){
+    return '<div class="lir">'+
+      '<span class="lin">'+it.name+'</span>'+
+      '<span class="liq">'+it.qty+'</span>'+
+      '<span class="lip">₹'+it.price+'</span>'+
+      '<span class="lit">₹'+it.total+'</span>'+
+      '<button class="lid" onclick="remLI('+i+')">✕</button></div>';
+  }).join('');
+  g('ltot').textContent=fmt(listItems.reduce(function(s,i){ return s+i.total; },0));
+}
+
+function remLI(i){ listItems.splice(i,1); renderLI(); renderOrderPanel(); }
+
+function clearList(){
+  if(!confirm('List clear karein?')) return;
+  listItems=[]; g('lname').value=''; renderLI(); renderOrderPanel();
+}
+
+function renderOrderPanel(){
+  var tot=listItems.reduce(function(s,i){ return s+i.total; },0);
+  g('fztot').textContent=fmt(tot); g('fzcnt').textContent=listItems.length;
+  var el=g('olist');
+  if(!listItems.length){
+    el.innerHTML='<div style="color:#a78bfa;font-size:12px;text-align:center;padding:8px">Items add karein...</div>';
+    return;
+  }
+  el.innerHTML=listItems.map(function(it){
+    return '<div class="oi"><span class="oin">'+it.name+' ×'+it.qty+'</span><span class="oia">₹'+it.total+'</span></div>';
+  }).join('');
+}
+
+function saveList(){
+  if(!listItems.length){ toast('Pehle items add karein','er'); return; }
+  var name=v('lname').trim()||('List '+new Date().toLocaleDateString('hi-IN'));
+  var idx=savedLists.findIndex(function(l){ return l.name===name; });
+  if(idx>-1) savedLists[idx].items=listItems.slice();
+  else savedLists.push({id:uid(),name:name,items:listItems.slice(),date:new Date().toLocaleDateString('hi-IN')});
+  renderSavedLists(); toast('✅ List save ho gayi!');
+}
+
+function renderSavedLists(){
+  var el=g('savedLists');
+  if(!savedLists.length){ el.innerHTML='<div style="color:var(--mt);font-size:12px">Koi saved list nahi</div>'; return; }
+  el.innerHTML=savedLists.slice().reverse().map(function(l){
+    var tot=l.items.reduce(function(s,i){ return s+i.total; },0);
+    return '<div style="padding:8px 0;border-bottom:1px solid var(--br);display:flex;align-items:center;justify-content:space-between">'+
+      '<div style="cursor:pointer;flex:1" onclick="loadList(\''+l.id+'\')">'+
+      '<div style="font-weight:700;font-size:13px">📋 '+l.name+'</div>'+
+      '<div style="font-size:11px;color:var(--mt)">'+l.date+' · '+l.items.length+' items · '+fmt(tot)+'</div></div>'+
+      '<button style="background:none;border:none;color:var(--rd);cursor:pointer;font-size:13px" onclick="delSavedList(\''+l.id+'\')">✕</button></div>';
+  }).join('');
+}
+
+function loadList(id){
+  var l=savedLists.find(function(x){ return x.id===id; }); if(!l) return;
+  listItems=l.items.map(function(i){ return Object.assign({},i); });
+  g('lname').value=l.name; renderLI(); renderOrderPanel(); toast('📋 List load: '+l.name);
+}
+
+function delSavedList(id){ savedLists=savedLists.filter(function(l){ return l.id!==id; }); renderSavedLists(); }
+
+function shareL(via){
+  if(!listItems.length){ toast('Pehle items add karein','er'); return; }
+  var name=v('lname').trim()||'Shopping List';
+  var tot=listItems.reduce(function(s,i){ return s+i.total; },0);
+  var txt='🏠 *'+name+'*\n📅 '+new Date().toLocaleDateString('hi-IN')+'\n\n'+
+    listItems.map(function(it,i){ return (i+1)+'. '+it.name+'\n   Qty: '+it.qty+' | ₹'+it.price+' = ₹'+it.total; }).join('\n')+
+    '\n\n━━━━━━━━━━━\n💰 *Total: '+fmt(tot)+'*\n_Flashzy Home Management_\n_flashzy.online_';
+  if(via==='wa') window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+  else window.open('mailto:?subject='+encodeURIComponent(name)+'&body='+encodeURIComponent(txt.replace(/\*/g,'').replace(/_/g,'')));
+}
+
+function flashzyOrder(){
+  if(!listItems.length){ toast('Pehle list banayein','er'); return; }
+  var addr=v('fzaddr').trim(), ph=v('fzph').trim();
+  if(!addr){ toast('Delivery address daalein','er'); return; }
+  if(!ph){ toast('Mobile number daalein','er'); return; }
+  var tot=listItems.reduce(function(s,i){ return s+i.total; },0);
+  var txt='⚡ *FLASHZY ORDER* ⚡\n━━━━━━━━━━━━\n📅 '+new Date().toLocaleString('hi-IN')+'\n\n*🛒 Items:*\n'+
+    listItems.map(function(it,i){ return (i+1)+'. '+it.name+'\n   Qty: '+it.qty+' | ₹'+it.price+' = ₹'+it.total; }).join('\n')+
+    '\n\n━━━━━━━━━━━━\n💰 *Total: '+fmt(tot)+'*\n🚚 Delivery: FREE\n━━━━━━━━━━━━\n\n'+
+    '📍 *Delivery:*\n'+addr+'\n\n📞 *Contact:* '+ph+'\n\n🚀 30 Minute!\n_flashzy.online_';
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+  toast('⚡ Order WhatsApp par bheja gaya!');
+}
+
+// ══════════════════════════════════════
+//  INVOICES
+// ══════════════════════════════════════
+async function loadInvoices(){
+  load('Invoices load ho rahi hain...');
+  var res=await api({action:'getInvoices', homeId:CH});
+  unload();
+  if(res.status!=='ok') return;
+  var invs=res.invoices||[];
+  var el=g('invList');
+  if(!invs.length){
+    el.innerHTML='<div class="es" style="grid-column:1/-1"><div class="ei">🧾</div><p>Koi invoice nahi.<br>Month select karke generate karein.</p></div>';
+    return;
+  }
+  el.innerHTML=invs.map(function(inv){
+    var saved=parseFloat(inv.Saved||0);
+    return '<div class="inv-card" onclick="loadAndShowInv(this)" data-inv=\''+escQ(JSON.stringify(inv))+'\'>'+
+      '<div class="inv-id">'+inv.InvoiceID+'</div>'+
+      '<div class="inv-month">'+MF[Number(inv.Month)||0]+' '+inv.Year+'</div>'+
+      '<div style="font-size:12px;color:var(--mt);margin-top:3px">Kharcha: '+fmt(inv.TotalSpend)+'</div>'+
+      '<div class="inv-amt">'+fmt(Math.abs(saved))+'</div>'+
+      '<div style="font-size:12px;font-weight:700;color:'+(saved>=0?'var(--gr)':'var(--rd)')+'">'+
+      (saved>=0?'✅ Bachat':'⚠️ Zyada')+'</div>'+
+      '<div style="font-size:11px;color:var(--mt);margin-top:4px">'+inv.Items+' items</div></div>';
+  }).join('');
+}
+
+async function generateInvoice(){
+  var month=parseInt(v('invMonth')), year=parseInt(v('invYear'));
+  if(!month||!year){ toast('Month aur year select karein','er'); return; }
+  load('Invoice ban raha hai aur email bheja ja raha hai...');
+  var res=await api({action:'generateInvoice', homeId:CH, userId:CU.UserID, month:month, year:year});
+  unload();
+  if(res.status==='ok'){
+    await loadInvoices();
+    if(res.invoice) showInvData(res.invoice);
+    toast('✅ Invoice ban gaya! Email bheja gaya.');
+  } else toast('Error: '+(res.message||''),'er');
+}
+
+function loadAndShowInv(el){ /* click on saved invoice card */ }
+
+function showInvData(inv){
+  var el=g('invPreview');
+  var saved=(inv.totalIncome||0)-(inv.totalSpend||0);
+  var catRows=Object.keys(inv.catMap||{}).map(function(cat){
+    return '<tr><td style="padding:7px 12px;font-size:13px">'+cat+'</td>'+
+      '<td style="padding:7px 12px;font-size:13px;font-weight:800;color:var(--ac);text-align:right">'+fmt(inv.catMap[cat])+'</td></tr>';
+  }).join('');
+  var pRows=(inv.purchases||[]).map(function(p,i){
+    return '<tr style="background:'+(i%2===0?'var(--s2)':'var(--s1)')+'">'+
+      '<td style="padding:8px 12px;font-size:12px;color:var(--mt)">'+(i+1)+'</td>'+
+      '<td style="padding:8px 12px;font-size:13px;font-weight:700">'+(p.Item||'')+'</td>'+
+      '<td style="padding:8px 12px;font-size:12px;color:var(--mt)">'+(p.Category||'')+'</td>'+
+      '<td style="padding:8px 12px;font-size:13px">'+(p.Qty||0)+' '+(p.Unit||'')+'</td>'+
+      '<td style="padding:8px 12px;font-size:13px">₹'+parseFloat(p.PricePerUnit||0).toFixed(2)+'</td>'+
+      '<td style="padding:8px 12px;font-size:13px;font-weight:800;color:var(--ac)">'+fmt(p.TotalPrice)+'</td>'+
+      '<td style="padding:8px 12px;font-size:11px;color:var(--mt)">'+(p.Date||'')+'</td></tr>';
+  }).join('');
+  el.innerHTML='<div class="card" style="margin-top:16px">'+
+    '<div class="card-h">🧾 '+(inv.invoiceId||'')+'<span>'+(inv.monthName||'')+' | '+(inv.homeName||'')+'</span></div>'+
+    '<div style="padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">'+
+    '<div style="background:rgba(34,197,94,.08);border-radius:9px;padding:12px;border-left:3px solid var(--gr)">'+
+    '<div style="font-size:11px;color:var(--mt)">Income</div><div style="font-size:18px;font-weight:900;color:var(--gr)">'+fmt(inv.totalIncome)+'</div></div>'+
+    '<div style="background:rgba(239,68,68,.08);border-radius:9px;padding:12px;border-left:3px solid var(--rd)">'+
+    '<div style="font-size:11px;color:var(--mt)">Kharcha</div><div style="font-size:18px;font-weight:900;color:var(--rd)">'+fmt(inv.totalSpend)+'</div></div>'+
+    '<div style="background:rgba(245,166,35,.08);border-radius:9px;padding:12px;border-left:3px solid '+(saved>=0?'var(--gr)':'var(--rd)')+'">'+
+    '<div style="font-size:11px;color:var(--mt)">'+(saved>=0?'Bachat':'Zyada')+'</div>'+
+    '<div style="font-size:18px;font-weight:900;color:'+(saved>=0?'var(--gr)':'var(--rd)')+'">'+fmt(Math.abs(saved))+'</div></div></div>'+
+    (catRows?'<div style="padding:14px;border-top:1px solid var(--br)"><div style="font-size:13px;font-weight:800;margin-bottom:10px">📁 Category-wise Kharcha</div><table style="width:100%"><tbody>'+catRows+'</tbody></table></div>':'')+
+    '<div style="padding:14px;border-top:1px solid var(--br)">'+
+    '<div style="font-size:13px;font-weight:800;margin-bottom:10px">🛒 Sabhi Khareed ('+(inv.purchases||[]).length+')</div>'+
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:500px">'+
+    '<thead><tr style="background:var(--ac)">'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">#</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Item</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Category</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Qty</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Per Unit</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Total</th>'+
+    '<th style="padding:8px 12px;text-align:left;font-size:10px;color:#000">Date</th></tr></thead>'+
+    '<tbody>'+pRows+'</tbody></table></div></div></div>';
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+// ── INIT ──
+(function(){
+  var pd=g('purchDate'); if(pd) pd.value=new Date().toISOString().split('T')[0];
+  var id=g('incDate');   if(id) id.value=new Date().toISOString().split('T')[0];
+  var im=g('invMonth');  if(im) im.value=NOW.getMonth()+1;
+  var iy=g('invYear');   if(iy) iy.value=NOW.getFullYear();
+  var cy=g('cyear');     if(cy) cy.value=NOW.getFullYear();
+})();
+</script>
+</body>
+</html>
